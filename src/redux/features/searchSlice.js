@@ -17,15 +17,21 @@ const SearchSlice=createSlice({
     },
     setResults:(state,action)=>{
       state.results=action.payload
+      state.loading=false
     },
-    setLoading:(state,action)=>{
-      state.loading=action.payload
+    setLoading:(state)=>{
+      state.loading=true
+      state.error=null
     },
     setError:(state,action)=>{
       state.error=action.payload
+      state.loading=false
     },
+    clearResults:(state)=>{
+      state.results=[]
+    }
   }
 });
 
-export const {setQuery,setActiveTab,setResults,setLoading,setError}=SearchSlice.actions;
+export const {setQuery,setActiveTab,setResults,setLoading,setError,clearResults}=SearchSlice.actions;
 export default SearchSlice.reducer;
