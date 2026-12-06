@@ -1,40 +1,62 @@
+
+import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchPhotos, fetchVideos, fetchGifs } from "../api/mediaApi";
+
 import {
-  setQuery,
+  fetchPhotos,
+  fetchVideos,
+  fetchGifs,
+} from "../api/mediaApi";
+
+import {
   setLoading,
   setError,
   setResults,
 } from "../redux/features/searchSlice";
+
 const ResultGrid = () => {
+  const dispatch = useDispatch();
+
   const { query, activeTab, loading, error, results } = useSelector(
-    (store) => store.search,
+    (state) => state.search
   );
-  useEffect(() => {
-    const getData = async () => {
-      let data;
+
+  const getData = async () => {
+    if (!query.trim()) return;
+
+    dispatch(setLoading());
+
+    try {
+      let data = [];
+
       if (activeTab === "photos") {
-        let response = await fetchPhotos(query);
-        data = response.results.map((items) => ({
-          id: items.id,
+        const response = await fetchPhotos(query);
+
+        data = response.results.map((item) => ({
+          id: item.id,
           type: "photo",
-          title: items.alt_description,
-          thumbnail: items.urls.small,
-          src: items.urls.full,
+          title: item.alt_description,
+          thumbnail: item.urls.small,
+          src: item.urls.full,
         }));
       }
-      if (activeTab === "videos") {
-        let response = await fetchVideos(query);
+
+      else if (activeTab === "videos") {
+        const response = await fetchVideos(query);
+
         data = response.videos.map((video) => ({
           id: video.id,
           type: "video",
-          description: video.alt_description,
-          url: video.urls.full,
-          alt: video.alt_description,
+          description: video.url,
+          thumbnail: video.image,
+          url: video.video_files?.[0]?.link,
+          alt: video.url,
         }));
       }
-      if (activeTab === "gif") {
-        let response = await fetchGifs(query);
+
+      else if (activeTab === "gif") {
+        const response = await fetchGifs(query);
+
         data = response.data.map((gif) => ({
           id: gif.id,
           type: "gif",
@@ -43,12 +65,36 @@ const ResultGrid = () => {
           alt: gif.title,
         }));
       }
-    };
+
+      dispatch(setResults(data));
+
+    } catch (error) {
+      dispatch(setError(error.message));
+    }
+  };
+
+  useEffect(() => {
     getData();
   }, [query, activeTab]);
+
   return (
     <div>
-      <button onClick={getData}>Fetch Data</button>
+      <button onClick={getData} disabled={loading}>
+        {loading ? "Loading..." : "Fetch Data"}
+      </button>
+
+      {error && <p>{error}</p>}
+
+      <div>
+        {results.map((item) => (
+          <div key={item.id}>
+            <img
+              src={item.thumbnail || item.url}
+              alt={item.alt || item.title || ""}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 };
